@@ -4,59 +4,122 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>News Management System</title>
+
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        .news-container { margin-top: 20px; }
-        .news-item { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
-        button { margin: 5px; }
-        input[type="text"], textarea { width: 90%; padding: 10px; font-size: 16px; }
-        textarea { height: 200px; }
-        .replace-section { margin: 20px 0; border-top: 1px solid #ccc; padding-top: 20px; }
-        .image-section { margin: 20px 0; border-top: 1px solid #ccc; padding-top: 20px; }
-        #previewImage { max-width: 300px; margin: 10px 0; }
-        .image-controls { margin: 10px 0; }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        .news-container {
+            margin-top: 20px;
+        }
+
+        .news-item {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 90%;
+            padding: 10px;
+            font-size: 16px;
+        }
+
+        textarea {
+            height: 200px;
+        }
+
+        .replace-section,
+        .image-section {
+            margin: 20px 0;
+            border-top: 1px solid #ccc;
+            padding-top: 20px;
+        }
+
+        #previewContainer img {
+            width: 120px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            padding: 5px;
+        }
+
+        .image-controls {
+            margin: 10px 0;
+        }
     </style>
 </head>
+
 <body>
+
     <h2>News Management System</h2>
-    <input type="text" id="headline" placeholder="Enter News Headline"><br>
-    <textarea id="fullNews" placeholder="Enter Full News"></textarea><br>
-    <input type="text" id="newsUrl" placeholder="Enter News URL (Optional)"><br>
+
+    <input type="text" id="headline" placeholder="Enter News Headline"><br><br>
+
+    <textarea id="fullNews" placeholder="Enter Full News"></textarea><br><br>
+
+    <input type="text" id="newsUrl" placeholder="Enter News URL (Optional)"><br><br>
+
     <button onclick="addNews()">Add News</button>
     <button onclick="sendAllNews()">Send All News</button>
 
     <div class="replace-section">
         <h3>Word Replacement Tool</h3>
+
         <input type="text" id="findWord" placeholder="Word to replace">
         <input type="text" id="replaceWord" placeholder="Replacement word">
+
         <button onclick="replaceWords()">Replace Words</button>
     </div>
 
     <div class="image-section">
-        <h3>Image Uploader & Editor</h3>
-        <input type="file" id="imageInput" accept="image/*" onchange="previewImage()">
-        <input type="text" id="imageNumber" placeholder="Enter image number for download">
-        <div>
-            <img id="previewImage" src="" alt="Image Preview" style="display: none;">
-        </div>
+
+        <h3>Multiple Image Rename & Download Tool</h3>
+
+        <input type="file"
+               id="imageInput"
+               accept="image/*"
+               multiple
+               onchange="previewImages()">
+
+        <br><br>
+
+        <input type="text"
+               id="imageNumber"
+               placeholder="Starting Number Example 101">
+
+        <div id="previewContainer"></div>
+
         <div class="image-controls">
-            <button onclick="enhanceImage()">Enhance Image</button>
-            <button onclick="increasePixels()">Increase Pixels</button>
-            <button onclick="downloadImage()">Download as JPG</button>
+            <button onclick="downloadImages()">
+                Download All Renamed Images
+            </button>
         </div>
+
     </div>
 
     <div class="news-container" id="newsContainer"></div>
 
     <script>
+
         let newsList = JSON.parse(localStorage.getItem('newsList')) || [];
-        let originalImageData = null;
-        let canvas = document.createElement('canvas');
-        let ctx = canvas.getContext('2d');
+
+        let uploadedImages = [];
 
         function addNews() {
+
             let headline = document.getElementById('headline').value;
+
             let fullNews = document.getElementById('fullNews').value;
+
             let newsUrl = document.getElementById('newsUrl').value.trim();
 
             if (!headline || !fullNews) {
@@ -64,149 +127,240 @@
                 return;
             }
 
-            let newsItem = { headline, fullNews, newsUrl };
+            let newsItem = {
+                headline,
+                fullNews,
+                newsUrl
+            };
+
             newsList.push(newsItem);
+
             localStorage.setItem('newsList', JSON.stringify(newsList));
+
             displayNews();
         }
 
         function displayNews() {
+
             let container = document.getElementById('newsContainer');
+
             container.innerHTML = '';
+
             newsList.forEach((news, index) => {
+
                 container.innerHTML += `
                     <div class="news-item">
+
                         <h3>${news.headline}</h3>
+
                         <p>${news.fullNews}</p>
-                        ${news.newsUrl ? `<p><a href="${news.newsUrl}" target="_blank">Read more</a></p>` : ''}
-                        <button onclick="copyText('${news.fullNews}')">Copy Text</button>
-                        <button onclick="sendEmail('${news.headline}', '${news.fullNews}', '${news.newsUrl}')">Send Email</button>
-                        <button onclick="deleteNews(${index})">Delete</button>
+
+                        ${news.newsUrl
+                            ? `<p><a href="${news.newsUrl}" target="_blank">Read more</a></p>`
+                            : ''}
+
+                        <button onclick="copyText('${news.fullNews}')">
+                            Copy Text
+                        </button>
+
+                        <button onclick="sendEmail('${news.headline}', '${news.fullNews}', '${news.newsUrl}')">
+                            Send Email
+                        </button>
+
+                        <button onclick="deleteNews(${index})">
+                            Delete
+                        </button>
+
                     </div>
                 `;
             });
         }
 
         function replaceWords() {
+
             const find = document.getElementById('findWord').value;
+
             const replace = document.getElementById('replaceWord').value;
-            
+
             if (!find) {
                 alert("Please enter a word to find!");
                 return;
             }
 
             const regex = new RegExp(escapeRegExp(find), 'gi');
-            
+
             newsList = newsList.map(news => ({
                 ...news,
                 headline: news.headline.replace(regex, replace),
                 fullNews: news.fullNews.replace(regex, replace)
             }));
-            
+
             localStorage.setItem('newsList', JSON.stringify(newsList));
+
             displayNews();
         }
 
         function escapeRegExp(string) {
+
             return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         }
 
         function copyText(text) {
+
             navigator.clipboard.writeText(text).then(() => {
-                alert("News copied to clipboard!");
+                alert("News copied!");
             });
         }
 
         function deleteNews(index) {
+
             newsList.splice(index, 1);
+
             localStorage.setItem('newsList', JSON.stringify(newsList));
+
             displayNews();
         }
 
         function sendEmail(headline, fullNews, newsUrl) {
-            let emailBody = `Headline: ${headline}%0D%0A%0D%0A${fullNews}`;
-            if (newsUrl) emailBody += `%0D%0ARead more: ${newsUrl}`;
-            let mailtoLink = `mailto:?subject=${encodeURIComponent(headline)}&body=${emailBody}`;
+
+            let emailBody =
+                `Headline: ${headline}%0D%0A%0D%0A${fullNews}`;
+
+            if (newsUrl) {
+                emailBody += `%0D%0ARead more: ${newsUrl}`;
+            }
+
+            let mailtoLink =
+                `mailto:?subject=${encodeURIComponent(headline)}&body=${emailBody}`;
+
             window.location.href = mailtoLink;
         }
 
         function sendAllNews() {
+
             let emailBody = "";
+
             newsList.forEach(news => {
-                emailBody += `Headline: ${news.headline}%0D%0A${news.fullNews}%0D%0A`;
-                if (news.newsUrl) emailBody += `Read more: ${news.newsUrl}%0D%0A`;
-                emailBody += `%0D%0A----------------------%0D%0A`;
+
+                emailBody +=
+                    `Headline: ${news.headline}%0D%0A${news.fullNews}%0D%0A`;
+
+                if (news.newsUrl) {
+                    emailBody += `Read more: ${news.newsUrl}%0D%0A`;
+                }
+
+                emailBody += `%0D%0A--------------------%0D%0A`;
             });
-            let mailtoLink = `mailto:?subject=All News&body=${emailBody}`;
+
+            let mailtoLink =
+                `mailto:?subject=All News&body=${emailBody}`;
+
             window.location.href = mailtoLink;
         }
 
-        // Image handling functions
-        function previewImage() {
-            const file = document.getElementById('imageInput').files[0];
-            if (file) {
+        // IMAGE SECTION
+
+        function previewImages() {
+
+            const files =
+                document.getElementById('imageInput').files;
+
+            const previewContainer =
+                document.getElementById('previewContainer');
+
+            previewContainer.innerHTML = "";
+
+            uploadedImages = [];
+
+            if (files.length > 10) {
+
+                alert("Maximum 10 images allowed!");
+
+                return;
+            }
+
+            for (let i = 0; i < files.length; i++) {
+
+                uploadedImages.push(files[i]);
+
                 const reader = new FileReader();
+
                 reader.onload = function(e) {
+
+                    const img = document.createElement('img');
+
+                    img.src = e.target.result;
+
+                    previewContainer.appendChild(img);
+                };
+
+                reader.readAsDataURL(files[i]);
+            }
+        }
+
+        function downloadImages() {
+
+            if (uploadedImages.length === 0) {
+
+                alert("Please upload images first!");
+
+                return;
+            }
+
+            let startNumber =
+                parseInt(document.getElementById('imageNumber').value);
+
+            if (isNaN(startNumber)) {
+
+                alert("Enter starting number!");
+
+                return;
+            }
+
+            uploadedImages.forEach((file, index) => {
+
+                const reader = new FileReader();
+
+                reader.onload = function(e) {
+
                     const img = new Image();
+
                     img.onload = function() {
-                        originalImageData = img;
-                        document.getElementById('previewImage').src = e.target.result;
-                        document.getElementById('previewImage').style.display = 'block';
+
+                        const canvas =
+                            document.createElement('canvas');
+
+                        const ctx =
+                            canvas.getContext('2d');
+
                         canvas.width = img.width;
+
                         canvas.height = img.height;
+
                         ctx.drawImage(img, 0, 0);
+
+                        const link =
+                            document.createElement('a');
+
+                        link.download =
+                            `${startNumber + index}.jpg`;
+
+                        link.href =
+                            canvas.toDataURL('image/jpeg', 1.0);
+
+                        link.click();
                     };
+
                     img.src = e.target.result;
                 };
+
                 reader.readAsDataURL(file);
-            }
-        }
-
-        function enhanceImage() {
-            if (!originalImageData) {
-                alert("Please upload an image first!");
-                return;
-            }
-            // Basic enhancement (increase contrast)
-            ctx.filter = 'contrast(1.4) brightness(1.1)';
-            ctx.drawImage(originalImageData, 0, 0);
-            updatePreview();
-        }
-
-        function increasePixels() {
-            if (!originalImageData) {
-                alert("Please upload an image first!");
-                return;
-            }
-            // Increase size by 50%
-            const newWidth = originalImageData.width * 1.5;
-            const newHeight = originalImageData.height * 1.5;
-            canvas.width = newWidth;
-            canvas.height = newHeight;
-            ctx.drawImage(originalImageData, 0, 0, newWidth, newHeight);
-            originalImageData.width = newWidth;
-            originalImageData.height = newHeight;
-            updatePreview();
-        }
-
-        function updatePreview() {
-            document.getElementById('previewImage').src = canvas.toDataURL('image/jpeg');
-        }
-
-        function downloadImage() {
-            if (!originalImageData) {
-                alert("Please upload an image first!");
-                return;
-            }
-            const imageNumber = document.getElementById('imageNumber').value || 'image';
-            const link = document.createElement('a');
-            link.download = `${imageNumber}.jpg`;
-            link.href = canvas.toDataURL('image/jpeg', 1.0);
-            link.click();
+            });
         }
 
         displayNews();
+
     </script>
+
 </body>
 </html>
